@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>名片管家 CardKeeper</title>
+<meta name="description" content="拍照 → OCR → 自動整理的名片管家">
+
+<!-- PWA / iOS home screen -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#232B38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="名片管家">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/style.css">
+<meta name="robots" content="noindex"><style>body,#app,.ios-home-header{background:#eff4f7}
+#app{--ios-blue:#006d66;max-width:980px;color:#14344a}
+.ios-home-header{align-items:center;padding-bottom:14px}
+.ios-home-header h1{color:#102f44;font-size:29px}
+.ios-home-header .eyebrow{color:#006d66;letter-spacing:.15em}
+.app-version{background:#daedea}
+#btnBackup,#demo,.toolbar select{border:1px solid #d4e0e6;background:white;color:#125369;font-size:14px;border-radius:13px;width:auto;padding:0 12px;min-height:44px}
+.home-stats{background:linear-gradient(112deg,#102c46,#09515a);padding:7px;margin-top:4px;border-radius:21px;box-shadow:0 7px 16px #14344a17}
+.home-stats button{padding:14px 0;border:1px solid transparent;background:none;border-radius:15px}
+.home-stats button[aria-pressed=true]{background:#ffffff18;border-color:#86e3cc}
+.home-stats strong{color:white;font-size:26px;line-height:1.2}
+.home-stats span{color:#dcf5f3;font-size:13px}
+#app .ios-controls{background:#eff4f7;padding-top:5px}
+.ios-search{background:white;min-height:48px;border:1px solid #d4e0e6}
+.ios-search input{min-width:0}
+.ios-tabs:empty,.card-grid:empty{display:none}
+.ios-tabs .tag-tab{min-height:40px}
+.toolbar{display:flex;align-items:center;margin:6px 17px;gap:10px;font-size:14px}
+.toolbar select{margin-left:auto}
+#resetFilters{color:#006860;background:none;border:0;min-height:44px}
+#app .card-item{border:1px solid #dae5eb;border-radius:18px;box-shadow:0 3px 8px #14344a08;min-width:0;overflow-wrap:anywhere}
+.card-row>div:last-child{min-width:0}
+#app .placeholder,#app .tab{background:#def3ef;color:#006560}
+#app .fab{display:flex;gap:8px;width:auto;height:56px;padding:0 21px;border-radius:20px;background:#006d66;box-shadow:0 6px 20px #006d6640;font-size:16px;font-weight:bold;right:max(18px,calc((100vw - 940px)/2))}
+.empty-state{padding:45px 12px 115px;line-height:1.8}
+#demo{margin-top:17px;font-weight:600}
+@media(min-width:940px){.card-grid{grid-template-columns:repeat(3,1fr)}}</style></head>
+<body>
+
+<!-- ===================== App shell ===================== -->
+<div id="app">
+
+  <!-- iOS-style home header -->
+  <header class="ios-home-header">
+    <div>
+      <div class="home-title-meta">
+        <p class="eyebrow">CARDKEEPER</p>
+        <span class="app-version">預覽版 · 資料獨立</span>
+      </div>
+      <h1>名片管家</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btnBackup" class="ios-circle" title="備份 / 還原" aria-label="備份與還原">備份與還原</button>
+    </div>
+  </header>
+
+  <section class="home-stats" aria-label="名片摘要">
+    <div><strong id="statTotal">0</strong><span>全部名片</span></div>
+    <div><strong id="statFav">0</strong><span>最愛</span></div>
+    <div><strong id="statRecent">0</strong><span>近 7 天新增</span></div>
+  </section>
+
+  <div class="controlbar ios-controls">
+    <div class="search ios-search">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M10 2a8 8 0 1 0 4.9 14.32l4.39 4.38a1 1 0 0 0 1.42-1.41l-4.38-4.39A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>
+      <input id="searchInput" type="search" aria-label="搜尋名片" placeholder="姓名、公司、電話或備註" autocomplete="off">
+    </div>
+    <div id="tagTabs" class="tag-tabs ios-tabs" role="group" aria-label="分類"></div>
+  </div>
+
+  <div class="toolbar"><span id="matches" aria-live="polite"></span><button id="resetFilters">清除篩選</button><select id="order" aria-label="名片排序"><option value="">最近更新</option><option value="createdAt">最新加入</option><option value="name">依姓名</option><option value="company">依公司</option></select></div>
+  <main id="cardList" class="card-grid" aria-live="polite">
+    <!-- populated by JS -->
+  </main>
+
+  <div id="emptyState" class="empty-state hidden">
+    <div class="empty-tab"></div>
+    <h2>加入第一張名片</h2>
+    <p>拍照或從相簿選取，辨識後確認資料。<br>預覽版只在此瀏覽器儲存測試資料。</p><button id="demo">試用 3 張範例名片</button>
+  </div>
+
+  <!-- Floating capture button -->
+  <button id="btnCapture" class="fab" aria-label="拍攝名片">
+    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M9.17 4l-1.83 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.34L14.83 4H9.17zM12 9a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>掃描名片
+  </button>
+
+</div>
+
+<!-- ===================== Camera / Capture Screen ===================== -->
+<section id="screenCamera" class="screen hidden" aria-label="拍攝名片">
+  <div class="camera-wrap">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="liveEdgeCanvas" class="live-edge-canvas" aria-hidden="true"></canvas>
+    <canvas id="captureCanvas" class="hidden"></canvas>
+    <div id="cardGuide" class="card-guide" aria-hidden="true">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <p id="guideHint">正在尋找名片邊界…</p>
+    </div>
+  </div>
+  <div class="capture-mode-bar">
+    <button id="btnModeSingle" class="capture-mode active">單張</button>
+    <button id="btnModeContinuous" class="capture-mode">連續掃描</button>
+    <button id="btnAutoCapture" class="capture-mode active" aria-pressed="true">自動拍攝：開</button>
+    <span id="batchCount" class="batch-count hidden">0 張</span>
+  </div>
+  <div class="camera-actions">
+    <button id="btnCloseCamera" class="btn-ghost-round" type="button">取消</button>
+    <div class="shutter-wrap">
+      <button id="btnShoot" class="shutter" type="button" aria-label="拍照"></button>
+      <span id="autoCaptureProgress" class="auto-capture-progress" aria-hidden="true"></span>
+    </div>
+    <label id="pickPhotoLabel" class="btn-ghost-round native-photo-picker">相簿
+      <input id="fileInput" type="file" accept="image/*">
+    </label>
+  </div>
+</section>
+
+<!-- ===================== OCR Processing Screen ===================== -->
+<section id="screenProcessing" class="screen hidden" aria-label="辨識中">
+  <div class="processing-card">
+    <div class="processing-tab"></div>
+    <img id="processingPreview" alt="">
+    <div class="scan-line"></div>
+  </div>
+  <p id="processingLabel">正在讀取名片文字…</p>
+  <p id="processingSub" class="sub">智慧找邊 · 透視校正 · OCR v2</p>
+  <div id="processingSteps" class="processing-steps" aria-live="polite"><span>找邊</span><span>拉正</span><span>OCR</span><span>解析</span></div>
+  <div class="processing-actions">
+    <button id="btnCancelProcessing" class="btn-outline processing-cancel" type="button">取消處理，返回相機</button>
+    <button id="btnSkipProcessing" class="mini-link" type="button">略過辨識，直接手動輸入</button>
+  </div>
+</section>
+
+<!-- ===================== Confirm / Edit Screen ===================== -->
+<section id="screenConfirm" class="screen hidden" aria-label="確認名片資料">
+  <header class="sheet-header">
+    <button id="btnConfirmBack" class="icon-btn" aria-label="返回">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.7 4.3a1 1 0 0 1 0 1.4L9.42 12l6.3 6.3a1 1 0 1 1-1.42 1.4l-7-7a1 1 0 0 1 0-1.4l7-7a1 1 0 0 1 1.42 0z"/></svg>
+    </button>
+    <h2>確認名片資料</h2>
+    <div class="save-actions"><button id="btnSaveNext" class="btn-save-next hidden">儲存並繼續</button><button id="btnSaveCard" class="btn-brass">儲存</button></div>
+  </header>
+
+  <div class="confirm-body">
+    <div class="confirm-photo-row">
+      <img id="confirmThumb" alt="名片照片">
+      <div><p class="hint">已自動判讀，請確認欄位無誤</p><p id="ocrQuality" class="ocr-quality">辨識品質：—</p><button id="btnScanBack" type="button" class="mini-link">＋ 掃描名片背面</button></div>
+    </div>
+    <div id="backPreviewRow" class="back-preview-row hidden"><img id="confirmBackThumb" alt="名片背面"><div><strong>名片背面</strong><p>已加入這張名片</p><button id="btnRemoveBack" type="button" class="mini-link danger-text">移除</button></div></div>
+
+    <form id="cardForm" class="card-form">
+      <label class="field">
+        <span>👤 姓名</span>
+        <input name="name" type="text" placeholder="王小明">
+      </label>
+      <label class="field">
+        <span>🔤 英文姓名</span>
+        <input name="nameEn" type="text" placeholder="Wang Xiao-Ming">
+      </label>
+      <label class="field">
+        <span>🏢 公司</span>
+        <input name="company" type="text" placeholder="OO股份有限公司">
+      </label>
+      <label class="field">
+        <span>💼 職稱</span>
+        <input name="title" type="text" placeholder="業務經理">
+      </label>
+      <label class="field">
+        <span>📱 手機</span>
+        <input name="mobile" type="tel" placeholder="0912-345-678">
+      </label>
+      <label class="field">
+        <span>☎️ 公司電話</span>
+        <input name="phone" type="tel" placeholder="02-1234-5678 分機 123">
+      </label>
+      <label class="field">
+        <span>☎️ 其他電話</span>
+        <input name="phone2" type="tel" placeholder="03-1234-5678">
+      </label>
+      <label class="field">
+        <span>📠 傳真</span>
+        <input name="fax" type="tel" placeholder="02-1234-5679">
+      </label>
+      <label class="field">
+        <span>✉️ Email</span>
+        <input name="email" type="email" placeholder="name@company.com">
+      </label>
+      <label class="field">
+        <span>🌐 網站</span>
+        <input name="website" type="text" placeholder="www.company.com">
+      </label>
+      <label class="field">
+        <span>📍 地址</span>
+        <textarea name="address" rows="2" placeholder="台北市信義區..."></textarea>
+      </label>
+      <label class="field">
+        <span>🏷️ 分類</span>
+        <input name="category" type="text" placeholder="自動分類，可自行修改" list="categoryOptions">
+        <datalist id="categoryOptions"></datalist>
+      </label>
+      <label class="field">
+        <span>📝 備註</span>
+        <textarea name="note" rows="2" placeholder="會面地點、介紹人…"></textarea>
+      </label>
+      <label class="field checkbox-field">
+        <input name="favorite" type="checkbox">
+        <span>⭐ 加入最愛</span>
+      </label>
+    </form>
+
+    <details class="raw-text-box">
+      <summary>顯示原始 OCR 文字</summary>
+      <pre id="rawOcrText"></pre>
+    </details>
+  </div>
+</section>
+
+<!-- ===================== Card Detail Screen ===================== -->
+<section id="screenDetail" class="screen hidden" aria-label="名片詳情">
+  <header class="sheet-header">
+    <button id="btnDetailBack" class="icon-btn" aria-label="返回">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.7 4.3a1 1 0 0 1 0 1.4L9.42 12l6.3 6.3a1 1 0 1 1-1.42 1.4l-7-7a1 1 0 0 1 0-1.4l7-7a1 1 0 0 1 1.42 0z"/></svg>
+    </button>
+    <h2>名片詳情</h2>
+    <button id="btnDetailFav" class="icon-btn" aria-label="加入最愛">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </button>
+  </header>
+
+  <div class="detail-body">
+    <div class="detail-card">
+      <div class="detail-tab" id="detailTag"></div>
+      <img id="detailThumb" alt="名片照片">
+    </div>
+
+    <h3 id="detailName" class="detail-name"></h3>
+    <p id="detailNameEn" class="detail-nameEn"></p>
+    <p id="detailTitleCompany" class="detail-titleCompany"></p>
+
+    <div class="detail-actions">
+      <button id="actCall" class="action-pill"><span>📞</span>打電話</button>
+      <button id="actMobile" class="action-pill"><span>📱</span>傳簡訊</button>
+      <button id="actEmail" class="action-pill"><span>✉️</span>寄 Email</button>
+      <button id="actMap" class="action-pill"><span>🗺️</span>Apple Maps</button>
+      <button id="actContact" class="action-pill contact-action"><span>👤＋</span>加入聯絡人</button>
+    </div>
+
+    <dl class="detail-fields" id="detailFields"></dl>
+
+    <div class="detail-footer-actions">
+      <button id="btnEditCard" class="btn-outline">編輯</button>
+      <button id="btnDeleteCard" class="btn-danger">刪除名片</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Backup / Restore Screen ===================== -->
+<section id="screenBackup" class="screen hidden" aria-label="備份與還原">
+  <header class="sheet-header">
+    <button id="btnBackupBack" class="icon-btn" aria-label="返回">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.7 4.3a1 1 0 0 1 0 1.4L9.42 12l6.3 6.3a1 1 0 1 1-1.42 1.4l-7-7a1 1 0 0 1 0-1.4l7-7a1 1 0 0 1 1.42 0z"/></svg>
+    </button>
+    <h2>備份與還原</h2>
+    <span style="width:36px"></span>
+  </header>
+  <div class="backup-body">
+    <div class="backup-card">
+      <p class="backup-count"><span id="backupCardCount">0</span> 張名片，儲存在此裝置</p>
+      <button id="btnExportJson" class="btn-brass full">📤 匯出 JSON 備份</button>
+      <label class="btn-outline full" for="importFile">📥 從 JSON 還原</label>
+      <input id="importFile" type="file" accept="application/json" class="hidden">
+      <p class="backup-note">還原會將備份中的名片與目前資料合併，不會覆蓋既有名片（依 ID 比對）。</p>
+    </div>
+    <div class="backup-card danger">
+      <p class="backup-count">清除本機所有名片資料</p>
+      <button id="btnClearAll" class="btn-danger full">🗑️ 清空全部名片</button>
+    </div>
+  </div>
+</section>
+
+
+<section id="duplicateSheet" class="duplicate-sheet hidden" aria-label="重複名片提醒">
+  <div class="duplicate-panel">
+    <div class="grabber"></div>
+    <h3>可能已經有這張名片</h3>
+    <p id="duplicateReason" class="duplicate-reason"></p>
+    <div id="duplicateCompare" class="duplicate-compare"></div>
+    <button id="btnMergeDuplicate" class="btn-brass full">智慧合併到既有名片</button>
+    <button id="btnKeepDuplicate" class="btn-outline full">仍然建立新名片</button>
+    <button id="btnCancelDuplicate" class="sheet-cancel">取消</button>
+  </div>
+</section>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script async src="https://docs.opencv.org/4.13.0/opencv.js"></script>
+<script>/* =========================================================
+   db.js — tiny IndexedDB wrapper for local card storage
+   Store: "cards"  keyPath: "id"
+   ========================================================= */
+const CardDB = (() => {
+  const DB_NAME = 'cardkeeper-preview-v6';
+  const DB_VERSION = 2;
+  const STORE = 'cards';
+  let dbPromise = null;
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          const store = db.createObjectStore(STORE, { keyPath: 'id' });
+          store.createIndex('updatedAt', 'updatedAt');
+          store.createIndex('createdAt', 'createdAt');
+        }
+        // v2 is intentionally non-destructive: existing cards remain valid.
+        // New fields (backPhoto, phone2, fax, OCR metadata) are optional.
+        const store = req.transaction.objectStore(STORE);
+        if (!store.indexNames.contains('createdAt')) store.createIndex('createdAt', 'createdAt');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+
+  async function tx(mode) {
+    const db = await open();
+    const t = db.transaction(STORE, mode);
+    return { t, store: t.objectStore(STORE) };
+  }
+
+  return {
+    async getAll() {
+      const { store } = await tx('readonly');
+      return new Promise((resolve, reject) => {
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result.sort((a, b) => b.updatedAt - a.updatedAt));
+        req.onerror = () => reject(req.error);
+      });
+    },
+
+    async get(id) {
+      const { store } = await tx('readonly');
+      return new Promise((resolve, reject) => {
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    },
+
+    async put(card) {
+      const { store, t } = await tx('readwrite');
+      store.put(card);
+      return new Promise((resolve, reject) => {
+        t.oncomplete = () => resolve(card);
+        t.onerror = () => reject(t.error);
+      });
+    },
+
+    async delete(id) {
+      const { store, t } = await tx('readwrite');
+      store.delete(id);
+      return new Promise((resolve, reject) => {
+        t.oncomplete = () => resolve();
+        t.onerror = () => reject(t.error);
+      });
+    },
+
+    async clearAll() {
+      const { store, t } = await tx('readwrite');
+      store.clear();
+      return new Promise((resolve, reject) => {
+        t.oncomplete = () => resolve();
+        t.onerror = () => reject(t.error);
+      });
+    },
+
+    async bulkPutIfNotExists(cards) {
+      const { store, t } = await tx('readwrite');
+      let added = 0;
+      for (const c of cards) {
+        const existing = await new Promise((res) => {
+          const r = store.get(c.id);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(null);
+        });
+        if (!existing) {
+          store.put(c);
+          added++;
+        }
+      }
+      return new Promise((resolve, reject) => {
+        t.oncomplete = () => resolve(added);
+        t.onerror = () => reject(t.error);
+      });
+    }
+  };
+})();
+</script>
+<script src="js/parse.js"></script>
+<script src="js/vision.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/vcard.js"></script>
+<script src="js/camera.js"></script>
+<script>/* =========================================================
+   app.js — main application controller
+   ========================================================= */
+(() => {
+  'use strict';
+
+  // ---------- state ----------
+  let allCards = [];
+  let activeTab = 'all';       // 'all' | 'fav' | category name
+  let searchQuery = '';
+  let pendingCapture = null;   // { imageDataUrl, thumbDataUrl, rawText, parsed }
+  let editingCardId = null;
+  let captureMode = 'single';
+  let batchSaved = 0;
+  let liveEdgeTimer = null;
+  let scanningBack = false;
+  let pendingDuplicate = null;
+  let autoCaptureEnabled = true;
+  let liveEdgeBusy = false;
+  let stableSince = 0;
+  let lastLiveCorners = null;
+  let captureInProgress = false;
+  let autoCaptureCooldownUntil = 0;
+  let processingRunId = 0;
+  let processingCancelled = false;
+
+  // ---------- element refs ----------
+  const el = (id) => document.getElementById(id);
+  const cardList = el('cardList');
+  const emptyState = el('emptyState');
+  const tagTabs = el('tagTabs');
+  const searchInput = el('searchInput');
+  const toast = el('toast');
+
+  const screenCamera = el('screenCamera');
+  const screenProcessing = el('screenProcessing');
+  const screenConfirm = el('screenConfirm');
+  const screenDetail = el('screenDetail');
+  const screenBackup = el('screenBackup');
+
+  const video = el('video');
+  const captureCanvas = el('captureCanvas');
+  const cardGuide = el('cardGuide');
+
+  // ===================================================
+  // Utilities
+  // ===================================================
+  function uid() {
+    return 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.add('hidden'), 2200);
+  }
+
+  function showScreen(screenEl) {
+    [screenCamera, screenProcessing, screenConfirm, screenDetail, screenBackup].forEach(s => s.classList.add('hidden'));
+    if (screenEl) screenEl.classList.remove('hidden');
+  }
+
+  function closeAllScreens() {
+    showScreen(null);
+    CardCamera.stop();
+    stopLiveEdges?.();
+  }
+
+  function resetProcessingState() {
+    captureInProgress = false;
+    liveEdgeBusy = false;
+    stableSince = 0;
+    lastLiveCorners = null;
+    autoCaptureCooldownUntil = 0;
+  }
+
+  function resetScanSession() {
+    pendingCapture = null;
+    editingCardId = null;
+    scanningBack = false;
+    pendingDuplicate = null;
+    processingCancelled = true;
+    processingRunId++;
+    resetProcessingState();
+    el('duplicateSheet')?.classList.add('hidden');
+  }
+
+  async function beginNewScan() {
+    resetScanSession();
+    processingCancelled = false;
+    await openCamera();
+  }
+
+  function escapeHtml(s) {
+    return (s || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // ===================================================
+  // Load + render card list
+  // ===================================================
+  async function loadCards() {
+    allCards = await CardDB.getAll();
+    const weekAgo = Date.now() - 7*86400000;
+    if (el('statTotal')) el('statTotal').textContent = allCards.length;
+    if (el('statFav')) el('statFav').textContent = allCards.filter(c=>c.favorite).length;
+    if (el('statRecent')) el('statRecent').textContent = allCards.filter(c=>(c.createdAt||0)>=weekAgo).length;
+    renderTabs();
+    renderList();
+  }
+
+  function getCategories() {
+    const set = new Set();
+    allCards.forEach(c => set.add(c.category || '未分類'));
+    return [...set].sort();
+  }
+
+  function renderTabs() {
+    const cats = getCategories();
+    const favCount = allCards.filter(c => c.favorite).length;
+    const tabs = [
+      { key: 'all', label: '全部', count: allCards.length },
+      { key: 'fav', label: '⭐ 最愛', count: favCount },
+      ...cats.map(c => ({ key: 'cat:'+c, label: c, count: allCards.filter(x => (x.category || '未分類') === c).length }))
+    ];
+    if(activeTab.startsWith('cat:')&&!tabs.some(t=>t.key===activeTab)) activeTab='all';
+    document.querySelectorAll('.home-stats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===activeTab));
+    tagTabs.innerHTML = tabs.slice(2).map(t => `
+      <button class="tag-tab ${activeTab === t.key ? 'active' : ''}" aria-pressed="${activeTab===t.key}" data-tab="${escapeHtml(t.key)}">
+        ${escapeHtml(t.label)}<span class="count">${t.count}</span>
+      </button>
+    `).join('');
+    tagTabs.querySelectorAll('.tag-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = activeTab===btn.dataset.tab?'all':btn.dataset.tab;
+        renderTabs();
+        renderList();
+      });
+    });
+  }
+
+  function filteredCards() {
+    let list = allCards;
+    if (activeTab === 'fav') list = list.filter(c => c.favorite);
+    else if(activeTab==='recent') list=list.filter(c=>c.createdAt>=Date.now()-604800000);
+    else if (activeTab !== 'all') list = list.filter(c => (c.category || '未分類') === activeTab.slice(4));
+
+    if (searchQuery.trim()) {
+
+      const norm=v=>String(v||'').normalize('NFKC').toLowerCase();
+      const terms=norm(searchQuery).trim().split(/\s+/);
+      list=list.filter(c=>{
+        const phones=[c.mobile,c.phone,c.phone2,c.fax];
+        const fields=[c.name,c.nameEn,c.company,c.title,...phones,c.email,c.address,c.category||'未分類',c.note,c.website].map(norm);
+        return terms.every(q=>fields.some(v=>v.includes(q)) ||
+          (/^[+()0-9.-]+$/.test(q)&&/\d/.test(q)&&phones.some(p=>norm(p).replace(/\D/g,'').includes(q.replace(/\D/g,'')))));
+      });
+    }
+    const k=el('order').value;
+    if(k==='createdAt') return [...list].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    if(k) return [...list].sort((a,b)=>String(a[k]||a.nameEn||'').localeCompare(String(b[k]||b.nameEn||''),'zh-TW'));
+    return list;
+  }
+  function refresh(){renderTabs();renderList()}
+  document.querySelectorAll('.home-stats div').forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.dataset.key=['all','fav','recent'][i]; b.append(...d.childNodes); d.replaceWith(b);
+    b.onclick=()=>{activeTab=b.dataset.key;refresh()};
+  });
+  el('order').onchange=renderList;
+  el('resetFilters').onclick=()=>{activeTab='all';searchQuery=searchInput.value='';refresh()};
+  el('demo').onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{
+      for(const [i,name,company,category,title] of [[1,'林映辰','晴川銀行','金融','資深經理'],[2,'陳子安','方舟設計','設計','設計總監'],[3,'許心怡','晴川銀行','金融','業務經理']]){
+        const t=Date.now()-i*3*86400000;
+        await CardDB.put({id:'sample'+i,name,company,title,category,createdAt:t,updatedAt:t,favorite:i===1,note:'範例名片',email:'demo'+i+'@example.com'});
+      }
+      await loadCards();
+    }finally{el('demo').disabled=false}
+  };
+  function renderList() {
+    const list = filteredCards();
+    el('matches').textContent='共 '+list.length+' 張';
+    el('resetFilters').hidden=!searchQuery&&activeTab==='all';
+    emptyState.classList.toggle('hidden', allCards.length !== 0);
+    if (allCards.length === 0) { cardList.innerHTML = ''; return; }
+
+    if (list.length === 0) {
+      cardList.innerHTML = `<p style="grid-column:1/-1;color:var(--ink-soft);text-align:center;padding:40px 0;">找不到符合的名片</p>`;
+      return;
+    }
+
+    cardList.innerHTML = list.map(c => `
+      <article tabindex="0" role="button" class="card-item" data-id="${escapeHtml(c.id)}">
+        <div class="tab">${escapeHtml(c.category || '未分類')}</div>
+        ${c.favorite ? '<div class="fav-star">⭐</div>' : ''}
+        <div class="card-row">
+          ${c.thumb ? `<img class="card-thumb" loading="lazy" src="${escapeHtml(c.thumb)}" alt="">` : `<div class="card-thumb placeholder">${escapeHtml((c.name || c.nameEn || '?')[0] || '?')}</div>`}
+          <div>
+            <p class="card-name">${escapeHtml(c.name || c.nameEn || '（未命名）')}</p>
+            <p class="card-role">${escapeHtml([c.title, c.company].filter(Boolean).join(' · '))}</p>
+          </div>
+        </div>
+        <hr class="card-divider">
+        <div class="card-meta">
+          ${c.mobile ? `<span>📱 ${escapeHtml(c.mobile)}</span>` : ''}
+          ${!c.mobile && c.phone ? `<span>☎️ ${escapeHtml(c.phone)}</span>` : ''}
+          ${c.email ? `<span>✉️ ${escapeHtml(c.email)}</span>` : ''}
+        </div>
+      </article>
+    `).join('');
+
+    cardList.querySelectorAll('.card-item').forEach(node => {
+      node.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();node.click()}};
+      node.addEventListener('click', () => openDetail(node.dataset.id));
+    });
+  }
+
+  searchInput.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderList();
+  });
+
+  // ===================================================
+  // Camera flow
+  // ===================================================
+  el('btnCapture').addEventListener('click', beginNewScan);
+  el('btnCloseCamera').addEventListener('click', () => { resetScanSession(); stopLiveEdges(); CardCamera.stop(); closeAllScreens(); });
+
+  el('btnCancelProcessing')?.addEventListener('click', async () => {
+    processingCancelled = true; processingRunId++;
+    CardOCR.reset().catch(() => {}); // don't leave an abandoned OCR job hogging the worker queue
+    showScreen(screenCamera);
+    el('guideHint').textContent = '處理已取消，可重新拍攝';
+    try { await CardCamera.start(video); startLiveEdges(); } catch (_) { el('guideHint').textContent='請使用相簿選取照片'; }
+  });
+
+  el('btnSkipProcessing')?.addEventListener('click', async () => {
+    processingCancelled = true; processingRunId++;
+    CardOCR.reset().catch(() => {}); // same reasoning: skip = abandon whatever OCR was in flight
+    const img = el('processingPreview')?.src || pendingCapture?.imageDataUrl || '';
+    if (img) await openManualConfirmFromImage(img, img, {detected:false,confidence:0,reason:'user skipped'});
+    else { showScreen(screenCamera); try { await CardCamera.start(video); startLiveEdges(); } catch (_) {} }
+  });
+
+
+  function setCaptureMode(mode) {
+    captureMode = mode;
+    el('btnModeSingle')?.classList.toggle('active', mode === 'single');
+    el('btnModeContinuous')?.classList.toggle('active', mode === 'continuous');
+    el('batchCount')?.classList.toggle('hidden', mode !== 'continuous');
+    el('btnSaveNext')?.classList.toggle('hidden', mode !== 'continuous');
+  }
+  el('btnModeSingle')?.addEventListener('click',()=>setCaptureMode('single'));
+  el('btnModeContinuous')?.addEventListener('click',()=>setCaptureMode('continuous'));
+
+  function resetAutoCaptureState() {
+    stableSince = 0;
+    lastLiveCorners = null;
+    const p = el('autoCaptureProgress');
+    if (p) p.style.setProperty('--progress', '0deg');
+  }
+
+  function stopLiveEdges(){
+    clearTimeout(liveEdgeTimer);
+    liveEdgeTimer = null;
+    liveEdgeBusy = false;
+    resetAutoCaptureState();
+    const c=el('liveEdgeCanvas');
+    if(c)c.getContext('2d')?.clearRect(0,0,c.width,c.height);
+  }
+
+  function cornerMotion(a, b) {
+    if (!a || !b || a.length !== 4 || b.length !== 4) return Infinity;
+    return a.reduce((sum, p, i) => sum + Math.hypot(p.x - b[i].x, p.y - b[i].y), 0) / 4;
+  }
+
+  function drawLiveCorners(result, progress = 0){
+    const c=el('liveEdgeCanvas'),wrap=video.parentElement;if(!c||!wrap)return;
+    const r=wrap.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr);c.style.width=r.width+'px';c.style.height=r.height+'px';
+    const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);if(!result?.corners)return;
+    // result.corners are fractions of the guide box (expanded by result.guideMargin),
+    // not of the raw video frame — map onto that same box on screen so the green
+    // outline lines up with the dashed focus frame instead of drifting from it.
+    const gr=cardGuide.getBoundingClientRect(),m=result.guideMargin||0;
+    const gx=gr.left-r.left-gr.width*m, gy=gr.top-r.top-gr.height*m;
+    const gw=gr.width*(1+2*m), gh=gr.height*(1+2*m);
+    const pts=result.corners.map(p=>({x:gx+p.x*gw,y:gy+p.y*gh}));ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.lineWidth=3;ctx.strokeStyle='rgba(52,199,89,.95)';ctx.stroke();
+    pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='rgb(52,199,89)';ctx.stroke();});
+    const sharp = Number.isFinite(result.sharpness) ? ` · 清晰 ${result.sharpness}` : '';
+    el('guideHint').textContent = progress > 0
+      ? `保持不動… ${Math.round(progress*100)}%${sharp}`
+      : `已吸附名片四角 · ${result.confidence}%${sharp}`;
+  }
+
+  async function shootNow(source = 'manual') {
+    if (captureInProgress) return;
+    captureInProgress = true;
+    autoCaptureCooldownUntil = Date.now() + 1800;
+    try {
+      stopLiveEdges();
+      const dataUrl = CardCamera.captureGuide(video, captureCanvas, cardGuide, 1800);
+      CardCamera.stop();
+      await handleCapturedImage(dataUrl);
+    } catch (err) {
+      console.error(err);
+      captureInProgress = false;
+      showToast(source === 'auto' ? '自動拍攝失敗，可直接按快門重試' : '拍照失敗，請再試一次');
+      if (!screenCamera.classList.contains('hidden')) startLiveEdges();
+      return;
+    }
+    captureInProgress = false;
+  }
+
+  // The live search area is the guide box expanded by GUIDE_MARGIN (see
+  // vision.js), but the actual photo crop (camera.js#captureGuide) only ever
+  // keeps the guide box itself — no expansion. So "framed" must be judged
+  // against where the guide box sits *within* that expanded search area, not
+  // against the full search area. Getting this wrong is what let auto-capture
+  // fire while the card was still overflowing past the box edge, silently
+  // clipped off by the crop afterwards.
+  const GM = CardVision.GUIDE_MARGIN ?? 0.16;
+  const BOX_LO = GM / (1 + 2 * GM);      // guide box's left/top edge, as a fraction of the sampled (expanded) region
+  const BOX_HI = 1 - BOX_LO;             // guide box's right/bottom edge
+  const BOX_SPAN = BOX_HI - BOX_LO;      // guide box's width/height, same units
+
+  function startLiveEdges(){
+    stopLiveEdges();
+    const loop = async () => {
+      if (screenCamera.classList.contains('hidden') || !liveEdgeTimer) return;
+      if (liveEdgeBusy || captureInProgress) {
+        liveEdgeTimer=setTimeout(loop, 220);
+        return;
+      }
+      liveEdgeBusy = true;
+      try {
+        const r=await CardVision.detectVideoFrame(video, cardGuide);
+        if(r){
+          const motion = cornerMotion(r.corners, lastLiveCorners);
+          const clearEnough = (r.sharpness ?? 0) >= 16;
+          const confident = r.confidence >= 40;
+          const steady = motion < 0.03;
+          const xs = r.corners.map(p=>p.x), ys = r.corners.map(p=>p.y);
+          const cardW = Math.max(...xs)-Math.min(...xs), cardH = Math.max(...ys)-Math.min(...ys);
+          // Small inward slack (not outward!) so noise in the 176px-wide sample
+          // can't push a genuinely-outside-the-box card over the line.
+          const slack = 0.02;
+          const framed = Math.min(...xs) > BOX_LO + slack && Math.max(...xs) < BOX_HI - slack &&
+                         Math.min(...ys) > BOX_LO + slack && Math.max(...ys) < BOX_HI - slack &&
+                         cardW > BOX_SPAN * 0.74 && cardH > BOX_SPAN * 0.68;
+          const qualifies = autoCaptureEnabled && clearEnough && confident && steady && framed && Date.now() >= autoCaptureCooldownUntil;
+          if (qualifies) {
+            if (!stableSince) stableSince = Date.now();
+            const progress = Math.min(1, (Date.now() - stableSince) / 650);
+            drawLiveCorners(r, progress);
+            const p=el('autoCaptureProgress'); if(p)p.style.setProperty('--progress', `${Math.round(progress*360)}deg`);
+            if (progress >= 1) {
+              stableSince = 0;
+              lastLiveCorners = null;
+              await shootNow('auto');
+              return;
+            }
+          } else {
+            stableSince = 0;
+            const p=el('autoCaptureProgress'); if(p)p.style.setProperty('--progress','0deg');
+            drawLiveCorners(r, 0);
+            if (autoCaptureEnabled && (!clearEnough || !steady || !framed)) {
+              el('guideHint').textContent = !framed ? '請稍微拉遠，讓名片四邊完整入鏡' : (!clearEnough ? '已找到名片，請保持清晰' : '已找到名片，請保持不動');
+            }
+          }
+          lastLiveCorners = r.corners;
+        } else {
+          resetAutoCaptureState();
+          const c=el('liveEdgeCanvas');c?.getContext('2d')?.clearRect(0,0,c.width,c.height);
+          el('guideHint').textContent='找不到四角也可直接拍照，或從相簿選取';
+        }
+      }catch(err){
+        console.warn('Live edge detection skipped:', err);
+        resetAutoCaptureState();
+        el('guideHint').textContent='自動找邊暫不可用，可直接拍照或選相簿';
+      }finally{
+        liveEdgeBusy=false;
+      }
+      // Deliberately relaxed cadence: keeps Safari controls responsive.
+      if (!screenCamera.classList.contains('hidden')) liveEdgeTimer=setTimeout(loop, 260);
+    };
+    liveEdgeTimer=setTimeout(loop, 120);
+  }
+
+  async function openCamera() {
+    editingCardId = null;
+    showScreen(screenCamera);
+    el('guideHint').textContent='相機準備中…';
+    try {
+      await CardCamera.start(video);
+      el('guideHint').textContent='找不到四角也可直接拍照';
+      startLiveEdges();
+    } catch (err) {
+      stopLiveEdges();
+      showToast('無法開啟相機，請改用相簿選取');
+      el('guideHint').textContent='相機無法啟用，請點右下角「相簿」';
+      console.error(err);
+    }
+  }
+
+  el('btnShoot').addEventListener('click', () => shootNow('manual'));
+
+  el('btnAutoCapture')?.addEventListener('click', () => {
+    autoCaptureEnabled = !autoCaptureEnabled;
+    const b=el('btnAutoCapture');
+    b.classList.toggle('active', autoCaptureEnabled);
+    b.setAttribute('aria-pressed', String(autoCaptureEnabled));
+    b.textContent = `自動拍攝：${autoCaptureEnabled ? '開' : '關'}`;
+    resetAutoCaptureState();
+    showToast(autoCaptureEnabled ? '自動拍攝已開啟' : '自動拍攝已關閉');
+  });
+
+  el('pickPhotoLabel')?.addEventListener('pointerdown', () => {
+    // Pause analysis before iOS opens its native photo picker.
+    stopLiveEdges();
+  }, {passive:true});
+
+  el('fileInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) {
+      if (!screenCamera.classList.contains('hidden') && video.srcObject) startLiveEdges();
+      return;
+    }
+    try {
+      stopLiveEdges();
+      CardCamera.stop();
+      const dataUrl = await CardCamera.fileToDataUrl(file);
+      await handleCapturedImage(dataUrl);
+    } catch (err) {
+      console.error(err);
+      showToast('無法讀取照片，請改選另一張圖片');
+      if (!screenCamera.classList.contains('hidden')) openCamera();
+    }
+  });
+
+  function setProcessingStep(step) {
+    const order = ['edge','warp','ocr','parse'];
+    const active = Math.max(0, order.indexOf(step));
+    el('processingSteps')?.querySelectorAll('span').forEach((node, i) => {
+      node.classList.toggle('done', i < active);
+      node.classList.toggle('active', i === active);
+    });
+  }
+
+  function isIOSLike() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function withTimeout(promise, ms, label='處理') {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + '逾時')), ms); })
+    ]).finally(() => clearTimeout(timer));
+  }
+
+  function assertProcessing(runId) {
+    if (processingCancelled || runId !== processingRunId) throw new DOMException('Processing cancelled', 'AbortError');
+  }
+
+  async function openManualConfirmFromImage(imageDataUrl, originalImageDataUrl=imageDataUrl, visionMeta={detected:false,confidence:0}) {
+    const parsed = CardParse.parse('');
+    let thumb = '';
+    try { thumb = await withTimeout(CardCamera.makeThumbnail(imageDataUrl), 3500, '縮圖'); } catch (_) {}
+    pendingCapture = { imageDataUrl, originalImageDataUrl, thumb, rawText:'', parsed, visionMeta };
+    openConfirmScreen(parsed, imageDataUrl, '', null, visionMeta);
+  }
+
+  async function handleCapturedImage(imageDataUrl) {
+    const runId = ++processingRunId;
+    processingCancelled = false;
+    showScreen(screenProcessing);
+    el('processingPreview').src = imageDataUrl;
+    el('processingLabel').textContent = '正在準備名片影像…';
+    el('processingSub').textContent = '安全模式：任何步驟失敗都會自動繼續';
+    setProcessingStep('edge');
+
+    let workingImage = imageDataUrl;
+    let visionMeta = { detected: false, confidence: 0, reason: 'safe fallback' };
+
+    try {
+      assertProcessing(runId);
+      // iPhone/iPad: OpenCV.js can monopolize Safari's main thread after capture.
+      // Use the guide-cropped photo immediately; desktop keeps a short best-effort correction.
+      if (isIOSLike()) {
+        el('processingLabel').textContent = '已擷取名片範圍';
+        el('processingSub').textContent = 'iPhone 安全模式：略過高負載透視校正';
+        setProcessingStep('warp');
+        await new Promise(r => setTimeout(r, 80));
+      } else {
+        try {
+          visionMeta = await withTimeout(CardVision.detectAndCorrect(imageDataUrl, (status) => {
+            if (runId !== processingRunId) return;
+            el('processingLabel').textContent = status;
+            if (status.includes('校正')) setProcessingStep('warp');
+          }), 6500, '找邊');
+          assertProcessing(runId);
+          if (visionMeta.detected) {
+            workingImage = visionMeta.imageDataUrl;
+            el('processingPreview').src = workingImage;
+            el('processingSub').textContent = `已找到名片邊界（信心 ${visionMeta.confidence}%）`;
+          } else {
+            el('processingSub').textContent = '未找到可靠四角，直接使用原始影像';
+          }
+        } catch (visionErr) {
+          if (visionErr?.name === 'AbortError') throw visionErr;
+          console.warn('Vision fallback:', visionErr);
+          el('processingSub').textContent = '找邊失敗或逾時，直接使用原始影像';
+        }
+      }
+
+      assertProcessing(runId);
+      if (scanningBack) {
+        scanningBack = false;
+        let thumb='';
+        try { thumb = await withTimeout(CardCamera.makeThumbnail(workingImage), 3500, '縮圖'); } catch (_) {}
+        pendingCapture = pendingCapture || { parsed: CardParse.parse(''), rawText:'', imageDataUrl:'', thumb:'' };
+        pendingCapture.backPhoto = workingImage; pendingCapture.backThumb = thumb;
+        openConfirmScreen(pendingCapture.parsed || {}, pendingCapture.imageDataUrl, pendingCapture.rawText || '', pendingCapture.ocrMeta?.confidence ?? null, pendingCapture.visionMeta);
+        showToast('已加入名片背面');
+        return;
+      }
+
+      setProcessingStep('ocr');
+      el('processingLabel').textContent = '正在辨識名片文字…';
+      el('processingSub').textContent = '若辨識服務過久，會自動進入手動確認';
+
+      let ocrResult;
+      try {
+        ocrResult = await withTimeout(CardOCR.recognize(workingImage, (m) => {
+          if (runId !== processingRunId) return;
+          if (m.status === 'ocr-pass') {
+            el('processingLabel').textContent = `OCR 第 ${m.pass}/${m.total} 輪…`;
+            el('processingSub').textContent = '比對不同影像強化策略';
+          } else if (m.status === 'recognizing text') {
+            el('processingLabel').textContent = `辨識文字… ${Math.round((m.progress || 0) * 100)}%`;
+          }
+        }), 22000, 'OCR');
+      } catch (ocrErr) {
+        if (ocrErr?.name === 'AbortError') throw ocrErr;
+        console.warn('OCR fallback:', ocrErr);
+        // The recognize() call that just timed out may still be running inside
+        // the Tesseract worker (withTimeout only abandons our wait for it).
+        // Terminate it now so it doesn't block every subsequent scan's OCR call.
+        CardOCR.reset().catch(() => {});
+        assertProcessing(runId);
+        showToast('OCR 未完成，已改為手動確認');
+        await openManualConfirmFromImage(workingImage, imageDataUrl, visionMeta);
+        return;
+      }
+
+      assertProcessing(runId);
+      setProcessingStep('parse');
+      el('processingLabel').textContent = '正在整理聯絡欄位…';
+      const rawText = ocrResult.text || '';
+      const parsed = CardParse.parse(rawText);
+      let thumb='';
+      try { thumb = await withTimeout(CardCamera.makeThumbnail(workingImage), 3500, '縮圖'); } catch (_) {}
+      assertProcessing(runId);
+      pendingCapture = { imageDataUrl: workingImage, originalImageDataUrl: imageDataUrl, thumb, rawText, parsed, visionMeta, ocrMeta: ocrResult };
+      openConfirmScreen(parsed, workingImage, rawText, ocrResult.confidence, visionMeta);
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      console.error(err);
+      try {
+        await openManualConfirmFromImage(workingImage || imageDataUrl, imageDataUrl, visionMeta);
+        showToast('處理發生問題，已進入手動確認');
+      } catch (fallbackErr) {
+        console.error('Manual fallback failed:', fallbackErr);
+        showToast('影像處理失敗，請返回相機重拍');
+        showScreen(screenCamera);
+        try { await CardCamera.start(video); startLiveEdges(); } catch (_) {}
+      }
+    }
+  }
+
+  // ===================================================
+  // Confirm / edit screen
+  // ===================================================
+  const cardForm = el('cardForm');
+
+  function openConfirmScreen(parsed, imageDataUrl, rawText, confidence = null, visionMeta = null) {
+    cardForm.reset();
+    for (const key of ['name','nameEn','company','title','mobile','phone','phone2','fax','email','website','address','category','note']) {
+      if (cardForm.elements[key]) cardForm.elements[key].value = parsed[key] || '';
+    }
+    cardForm.elements.favorite.checked = !!parsed.favorite;
+    el('confirmThumb').src = imageDataUrl || '';
+    const back = pendingCapture?.backPhoto || parsed.backPhoto || '';
+    el('backPreviewRow')?.classList.toggle('hidden', !back); if(back) el('confirmBackThumb').src=back;
+    el('rawOcrText').textContent = rawText || '（無文字）';
+    const q = el('ocrQuality');
+    if (q) {
+      if (confidence === null) q.textContent = '辨識品質：已儲存資料';
+      else {
+        const label = confidence >= 80 ? '佳' : confidence >= 60 ? '普通，建議確認' : '偏低，建議手動校正';
+        q.textContent = `辨識品質：${label}（OCR ${confidence}%${visionMeta?.detected ? ` · 找邊 ${visionMeta.confidence}%` : ' · 手動框裁切'}）`;
+        q.dataset.level = confidence >= 80 ? 'good' : confidence >= 60 ? 'mid' : 'low';
+      }
+    }
+    refreshCategoryDatalist();
+    showScreen(screenConfirm);
+  }
+
+  function refreshCategoryDatalist() {
+    const dl = el('categoryOptions');
+    const cats = new Set(CardParse.CATEGORY_MAP.map(c => c.cat));
+    getCategories().forEach(c => cats.add(c));
+    dl.innerHTML = [...cats].map(c => `<option value="${escapeHtml(c)}">`).join('');
+  }
+
+  el('btnConfirmBack').addEventListener('click', () => {
+    resetScanSession();
+    closeAllScreens();
+  });
+
+  el('btnSaveCard').addEventListener('click', async () => {
+    const fd = new FormData(cardForm);
+    const now = Date.now();
+
+    const card = {
+      id: editingCardId || uid(),
+      name: (fd.get('name') || '').trim(),
+      nameEn: (fd.get('nameEn') || '').trim(),
+      company: (fd.get('company') || '').trim(),
+      title: (fd.get('title') || '').trim(),
+      mobile: (fd.get('mobile') || '').trim(),
+      phone: (fd.get('phone') || '').trim(),
+      phone2: (fd.get('phone2') || '').trim(),
+      fax: (fd.get('fax') || '').trim(),
+      email: (fd.get('email') || '').trim(),
+      website: (fd.get('website') || '').trim(),
+      address: (fd.get('address') || '').trim(),
+      category: (fd.get('category') || '').trim() || '未分類',
+      note: (fd.get('note') || '').trim(),
+      favorite: fd.get('favorite') === 'on',
+      rawText: pendingCapture ? pendingCapture.rawText : (editingCardId ? (await CardDB.get(editingCardId))?.rawText : ''),
+      photo: pendingCapture ? pendingCapture.imageDataUrl : (editingCardId ? (await CardDB.get(editingCardId))?.photo : ''),
+      thumb: pendingCapture ? pendingCapture.thumb : (editingCardId ? (await CardDB.get(editingCardId))?.thumb : ''),
+      backPhoto: pendingCapture?.backPhoto || (editingCardId ? (await CardDB.get(editingCardId))?.backPhoto : ''),
+      backThumb: pendingCapture?.backThumb || (editingCardId ? (await CardDB.get(editingCardId))?.backThumb : ''),
+      createdAt: editingCardId ? (await CardDB.get(editingCardId))?.createdAt || now : now,
+      updatedAt: now
+    };
+
+    if (!card.name && !card.nameEn && !card.company) {
+      showToast('請至少輸入姓名或公司');
+      return;
+    }
+
+    if (!editingCardId) {
+      const dup = findDuplicate(card);
+      if (dup) { showDuplicateSheet(card, dup); return; }
+    }
+    await persistCard(card, false);
+  });
+
+
+  function norm(v){return (v||'').toLowerCase().replace(/[\s()\-+.]/g,'');}
+  function findDuplicate(card){
+    let best=null,bestScore=0,reasons=[];
+    for(const c of allCards){let score=0,rs=[];if(card.email&&c.email&&norm(card.email)===norm(c.email)){score+=70;rs.push('Email 相同');}if(card.mobile&&c.mobile&&norm(card.mobile)===norm(c.mobile)){score+=65;rs.push('手機相同');}if(card.name&&c.name&&norm(card.name)===norm(c.name)){score+=25;rs.push('姓名相同');}if(card.company&&c.company&&norm(card.company)===norm(c.company)){score+=20;rs.push('公司相同');}if(score>bestScore){bestScore=score;best=c;reasons=rs;}}
+    return bestScore>=55?{card:best,score:Math.min(100,bestScore),reasons}:null;
+  }
+  function mergedValue(oldVal,newVal){return oldVal||newVal||'';}
+  function mergeCards(oldCard,newCard){
+    const merged={...oldCard};['name','nameEn','company','title','mobile','phone','phone2','fax','email','website','address','category','note'].forEach(k=>merged[k]=mergedValue(oldCard[k],newCard[k]));
+    if(!merged.phone2 && newCard.phone && norm(newCard.phone)!==norm(merged.phone))merged.phone2=newCard.phone;
+    merged.photo=newCard.photo||oldCard.photo; merged.thumb=newCard.thumb||oldCard.thumb; merged.backPhoto=newCard.backPhoto||oldCard.backPhoto; merged.backThumb=newCard.backThumb||oldCard.backThumb; merged.rawText=[oldCard.rawText,newCard.rawText].filter(Boolean).join('\n--- rescanned ---\n'); merged.updatedAt=Date.now(); return merged;
+  }
+  function showDuplicateSheet(newCard,dup){pendingDuplicate={newCard,dup};el('duplicateReason').textContent=`相似度 ${dup.score}% · ${dup.reasons.join('、')}`;el('duplicateCompare').innerHTML=`<div><strong>${escapeHtml(dup.card.name||dup.card.company||'既有名片')}</strong><span>既有</span></div><div><strong>${escapeHtml(newCard.name||newCard.company||'新掃描')}</strong><span>新掃描</span></div>`;el('duplicateSheet').classList.remove('hidden');}
+  el('btnCancelDuplicate')?.addEventListener('click',()=>{pendingDuplicate=null;el('duplicateSheet').classList.add('hidden')});
+  el('btnKeepDuplicate')?.addEventListener('click',async()=>{const x=pendingDuplicate;if(!x)return;el('duplicateSheet').classList.add('hidden');pendingDuplicate=null;await persistCard(x.newCard,false);});
+  el('btnMergeDuplicate')?.addEventListener('click',async()=>{const x=pendingDuplicate;if(!x)return;const merged=mergeCards(x.dup.card,x.newCard);el('duplicateSheet').classList.add('hidden');pendingDuplicate=null;try{const storedMerged=await prepareCardForStorage(merged);await CardDB.put(storedMerged);pendingCapture=null;editingCardId=null;scanningBack=false;resetProcessingState();await loadCards();showToast('已智慧合併重複名片');if(captureMode==='continuous'){batchSaved++;el('batchCount').textContent=`${batchSaved} 張`;processingCancelled=false;await openCamera();}else openDetail(storedMerged.id);}catch(err){console.error('Duplicate merge save failed:',err);pendingDuplicate=x;el('duplicateSheet').classList.remove('hidden');showToast('合併儲存失敗，原資料未變更');}});
+
+  async function prepareCardForStorage(card) {
+    const stored = { ...card };
+    try {
+      if (stored.photo) stored.photo = await CardCamera.normalizeForStorage(stored.photo);
+    } catch (err) {
+      console.warn('Front photo normalization skipped:', err);
+    }
+    try {
+      if (stored.backPhoto) stored.backPhoto = await CardCamera.normalizeForStorage(stored.backPhoto);
+    } catch (err) {
+      console.warn('Back photo normalization skipped:', err);
+    }
+    try {
+      if (stored.photo) stored.thumb = await CardCamera.makeThumbnail(stored.photo);
+    } catch (err) {
+      console.warn('Front thumbnail refresh skipped:', err);
+    }
+    try {
+      if (stored.backPhoto) stored.backThumb = await CardCamera.makeThumbnail(stored.backPhoto);
+    } catch (err) {
+      console.warn('Back thumbnail refresh skipped:', err);
+    }
+    return stored;
+  }
+
+  async function persistCard(card, keepScanning){
+    const wasEditing=!!editingCardId;
+    let storedCard;
+    try {
+      storedCard = pendingCapture ? await prepareCardForStorage(card) : card;
+      await CardDB.put(storedCard);
+    } catch (err) {
+      console.error('Card save failed:', err);
+      showToast('儲存失敗，資料仍保留在畫面上，請稍後再試');
+      return false;
+    }
+    pendingCapture=null; editingCardId=null; scanningBack=false; pendingDuplicate=null; resetProcessingState(); await loadCards();
+    if(keepScanning||captureMode==='continuous'){batchSaved++;el('batchCount').textContent=`${batchSaved} 張`;showToast(`已儲存第 ${batchSaved} 張`);processingCancelled=false;await openCamera();return true;}
+    showToast(wasEditing?'已更新名片':'已儲存名片');openDetail(storedCard.id);
+    return true;
+  }
+  el('btnSaveNext')?.addEventListener('click',()=>{el('btnSaveCard').click();});
+
+  el('btnScanBack')?.addEventListener('click',async()=>{scanningBack=true;showScreen(screenCamera);try{await CardCamera.start(video);startLiveEdges();el('guideHint').textContent='掃描名片背面';}catch(e){showToast('無法開啟相機');}});
+  el('btnRemoveBack')?.addEventListener('click',()=>{if(pendingCapture){pendingCapture.backPhoto='';pendingCapture.backThumb='';}el('backPreviewRow').classList.add('hidden');});
+
+  // ===================================================
+  // Detail screen
+  // ===================================================
+  let currentDetailId = null;
+
+  async function openDetail(id) {
+    const card = await CardDB.get(id);
+    if (!card) { showToast('找不到這張名片'); return; }
+    currentDetailId = id;
+
+    el('detailTag').textContent = card.category || '未分類';
+    el('detailThumb').src = card.photo || card.thumb || '';
+    el('detailThumb').dataset.side='front'; el('detailThumb').title=card.backPhoto?'點一下切換正反面':'';
+    el('detailName').textContent = card.name || card.nameEn || '（未命名）';
+    el('detailNameEn').textContent = card.name ? (card.nameEn || '') : '';
+    el('detailNameEn').classList.toggle('hidden', !card.name || !card.nameEn);
+    el('detailTitleCompany').textContent = [card.title, card.company].filter(Boolean).join(' · ') || '—';
+
+    el('btnDetailFav').innerHTML = card.favorite
+      ? `<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#B3432B" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
+      : `<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+
+    el('actCall').disabled = !(card.mobile || card.phone);
+    el('actMobile').disabled = !card.mobile;
+    el('actEmail').disabled = !card.email;
+    el('actMap').disabled = !card.address;
+
+    const fieldRows = [
+      ['📱 手機', card.mobile],
+      ['☎️ 公司電話', card.phone],
+      ['☎️ 其他電話', card.phone2],
+      ['📠 傳真', card.fax],
+      ['✉️ Email', card.email],
+      ['🌐 網站', card.website],
+      ['📍 地址', card.address],
+      ['📝 備註', card.note]
+    ].filter(([, v]) => v);
+    el('detailFields').innerHTML = fieldRows.map(([k, v]) => `
+      <div class="row"><span class="k">${k}</span><span class="v">${escapeHtml(v)}</span></div>
+    `).join('') || `<div class="row"><span class="k">—</span><span class="v">尚無其他資料</span></div>`;
+
+    showScreen(screenDetail);
+  }
+
+  el('detailThumb').addEventListener('click', async()=>{const card=await CardDB.get(currentDetailId);if(!card?.backPhoto)return;const img=el('detailThumb');const back=img.dataset.side!=='back';img.src=back?card.backPhoto:(card.photo||card.thumb||'');img.dataset.side=back?'back':'front';showToast(back?'名片背面':'名片正面');});
+
+  el('btnDetailBack').addEventListener('click', closeAllScreens);
+
+  el('btnDetailFav').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    card.favorite = !card.favorite;
+    card.updatedAt = Date.now();
+    await CardDB.put(card);
+    await loadCards();
+    openDetail(currentDetailId);
+  });
+
+  el('actCall').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    const num = card.mobile || card.phone;
+    if (num) window.location.href = `tel:${num.replace(/[^\d+]/g, '')}`;
+  });
+  el('actMobile').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    if (card.mobile) window.location.href = `sms:${card.mobile.replace(/[^\d+]/g, '')}`;
+  });
+  el('actEmail').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    if (card.email) window.location.href = `mailto:${card.email}`;
+  });
+  el('actMap').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    if (card.address) window.location.href = `https://maps.apple.com/?q=${encodeURIComponent(card.address)}`;
+  });
+
+  el('actContact').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    if (!card) return;
+    try {
+      const mode = await CardVCard.addToContacts(card);
+      showToast(mode === 'shared' ? '已開啟聯絡人分享/匯入' : '已建立聯絡人 VCF 檔');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        console.error(err);
+        showToast('無法建立聯絡人，請稍後再試');
+      }
+    }
+  });
+
+  el('btnEditCard').addEventListener('click', async () => {
+    const card = await CardDB.get(currentDetailId);
+    editingCardId = card.id;
+    pendingCapture = null;
+    openConfirmScreen(card, card.photo || card.thumb, card.rawText || '');
+  });
+
+  el('btnDeleteCard').addEventListener('click', async () => {
+    if (!confirm('確定要刪除這張名片嗎？此操作無法復原。')) return;
+    await CardDB.delete(currentDetailId);
+    await loadCards();
+    closeAllScreens();
+    showToast('已刪除名片');
+  });
+
+  // ===================================================
+  // Backup / restore
+  // ===================================================
+  el('btnBackup').addEventListener('click', async () => {
+    el('backupCardCount').textContent = allCards.length;
+    showScreen(screenBackup);
+  });
+  el('btnBackupBack').addEventListener('click', closeAllScreens);
+
+  el('btnExportJson').addEventListener('click', async () => {
+    const cards = await CardDB.getAll();
+    const payload = {
+      app: 'CardKeeper',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: cards.length,
+      cards
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `cardkeeper-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('已匯出 JSON 備份');
+  });
+
+  el('importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const cards = Array.isArray(data) ? data : (data.cards || []);
+      if (!Array.isArray(cards) || cards.length === 0) throw new Error('empty');
+      const normalized = cards.map(c => ({
+        id: c.id || uid(),
+        name: c.name || '', nameEn: c.nameEn || '',
+        company: c.company || '', title: c.title || '',
+        mobile: c.mobile || '', phone: c.phone || '',
+        phone2: c.phone2 || '', fax: c.fax || '',
+        email: c.email || '', website: c.website || '',
+        address: c.address || '', category: c.category || '未分類',
+        note: c.note || '', favorite: !!c.favorite,
+        rawText: c.rawText || '', photo: c.photo || '', thumb: c.thumb || '',
+        backPhoto: c.backPhoto || '', backThumb: c.backThumb || '',
+        createdAt: c.createdAt || Date.now(), updatedAt: c.updatedAt || Date.now()
+      }));
+      const added = await CardDB.bulkPutIfNotExists(normalized);
+      await loadCards();
+      el('backupCardCount').textContent = allCards.length;
+      showToast(`已還原 ${added} 張新名片`);
+    } catch (err) {
+      console.error(err);
+      showToast('備份檔案格式錯誤');
+    }
+  });
+
+  el('btnClearAll').addEventListener('click', async () => {
+    if (!confirm('確定要清空所有名片嗎？建議先匯出備份。此操作無法復原。')) return;
+    await CardDB.clearAll();
+    await loadCards();
+    el('backupCardCount').textContent = 0;
+    showToast('已清空所有名片');
+  });
+
+  // ===================================================
+  // Init
+  // ===================================================
+  async function init() {
+    await loadCards();
+
+    if (false) {
+      try { await navigator.serviceWorker.register('sw.js'); }
+      catch (e) { console.warn('SW registration failed', e); }
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
