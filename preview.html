@@ -71,7 +71,57 @@ html.night{color-scheme:dark;--ios-bg:#0d1c29;--card:#172d3e;--ink:#eff7ff;--ink
 .night :is(.ios-home-header h1,.eyebrow,.card-name,.card-role,.card-meta,.empty-state,.empty-state h2,#resetFilters,.screen:not(#screenCamera) :is(h1,h2,h3,p,label,strong,span,a),#btnBackup){color:#d9ebf7!important}
 .night #app .tag-tab.active{background:#07766c}
 .night #app input::placeholder{color:#b3c5d3}
-.night #app .app-version{color:#00544e}</style></head>
+.night #app .app-version{color:#00544e}/* CardKeeper presentation */
+#app,#screenAiBatch{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;--paper:white;--edge:#dce6eb;--accent:#05665e;--muted:#506479}
+.night #app,.night #screenAiBatch{--paper:#172d3e;--edge:#345164;--accent:#88ebd8;--muted:#bad0df}
+#app .ios-home-header{padding:calc(18px + env(safe-area-inset-top)) 16px 12px;align-items:center}
+#app .home-title-meta{gap:6px;flex-wrap:nowrap}
+#app .eyebrow{font:750 10px system-ui;letter-spacing:.16em}
+#app .app-version{min-height:0;padding:2px 6px;white-space:nowrap}
+#app h1{font:750 27px/1.3 system-ui;letter-spacing:.03em}
+#app #btnCategoryManager,#app #btnBackup{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;border-radius:14px;color:var(--accent);background:var(--paper);border:1px solid var(--edge);box-shadow:none}
+#app .home-stats{background:radial-gradient(ellipse at 95% 0%,#10746e,transparent 62%),linear-gradient(120deg,#112946,#103f53);margin:0 16px 12px;padding:6px;box-shadow:0 6px 16px #16344a14}
+#app .home-stats button{padding:10px 0;cursor:pointer}
+#app .home-stats strong{font:650 26px/1.18 system-ui;font-variant-numeric:tabular-nums}
+#app .home-stats button[aria-pressed=true]{background:#ffffff1a;border-color:#a5f7e093}
+#app .ios-search{border-radius:15px;box-shadow:0 2px 6px #092f4905}
+#app .ios-search:focus-within{outline:2px solid #1d998d}
+#app .ios-tabs{gap:7px;padding-bottom:0}
+#app .tag-tab{min-height:38px;font-size:14px}
+#app #manage{display:flex;flex-wrap:nowrap;background:var(--paper);border:1px solid var(--edge);border-radius:15px;gap:0;padding:3px;margin:7px 16px}
+#app #manage>*{flex:1;min-width:0;font-size:14px;white-space:nowrap;color:var(--accent);padding:0 3px;border:none;border-radius:11px;background:transparent}
+#app #manage #manual{background:#dcf4ed;color:#005b51;font-weight:700}
+#app #manage #layout{text-align:center;text-align-last:center;flex:1.2}
+#app #manage #theme{flex:.65}
+#app #remind:not([hidden]){display:block;margin:0 18px;padding:0 4px;color:var(--muted);background:transparent;font-size:13px;border:0;min-height:38px;text-align:left}
+#remind:after{content:"  ›";font-weight:bold}
+#app .toolbar{margin:0 17px;color:var(--muted);font-weight:600}
+#app .toolbar select{background:transparent;color:var(--accent);border:0;padding:0 4px}
+#app #cardList{gap:15px;padding-top:5px;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+#app .card-item .tab{font-size:12px;max-width:80%;padding:4px 10px}
+#app .card-name{font:700 19px/1.4 system-ui}
+#app .card-role,#app .card-meta{font:400 14px/1.6 system-ui;color:var(--muted)}
+#app .card-thumb.placeholder{width:52px;height:52px;border-radius:16px;font:700 22px/1 system-ui}
+#app .quick>*{background:#f1f7f8;border:0;color:var(--accent);font-size:14px}
+#app .card-item.batch-selected{outline:2px solid #149988}
+#app .dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1.1fr 1fr;gap:6px;width:min(440px,calc(100% - 28px));padding:6px;background:var(--paper);box-shadow:0 6px 28px #0b273633;border-radius:22px;z-index:15;border:1px solid var(--edge)}
+#app .dock :is(#btnCapture,#btnAiBatch){position:static;margin:0;width:100%;height:52px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 3px;border:0;border-radius:16px;font:650 16px system-ui;box-shadow:none;cursor:pointer}
+#app .dock #btnAiBatch{background:#006b60;color:white}
+#app .dock #btnCapture{background:#e7f3f3;color:#075962}
+#app .empty-state{padding-top:32px;padding-bottom:135px}
+#app .empty-state p{color:var(--muted);font-size:14px}
+#screenAiBatch .ai-batch-body{padding:16px 15px calc(50px + env(safe-area-inset-bottom))}
+#screenAiBatch .ai-batch-intro{border:1px solid var(--edge);box-shadow:0 3px 12px #14344a08;border-radius:20px;padding:18px;margin-bottom:14px}
+#screenAiBatch .ai-batch-intro h3{font:700 19px/1.4 system-ui}
+#screenAiBatch .ai-batch-intro p{color:var(--muted);line-height:1.7}
+#screenAiBatch .ai-batch-intro .full{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;min-height:50px;border-radius:14px}
+#screenAiBatch .ai-batch-intro label.full{background:#006b60;color:white}
+#screenAiBatch .ai-batch-intro .backup-note{font-size:13px}
+#screenAiBatch #chatgptPromptCard summary{color:var(--accent);margin-top:6px}
+#screenAiBatch #btnCopyCardKeeperPrompt{color:var(--accent);border-color:var(--accent)}
+#screenAiBatch #cardKeeperPrompt{font-size:16px!important}
+@media(max-width:380px){#app #manage>*{font-size:12px}#app #btnBackup svg{display:none}#app .dock :is(#btnCapture,#btnAiBatch){font-size:14px}}
+@media(hover:hover){#app .card-item:hover{border-color:#6fb5ac;box-shadow:0 4px 16px #083d5014}#app button:hover{filter:brightness(.94)}}</style></head>
 <body>
 
 <!-- ===================== App shell ===================== -->
@@ -82,13 +132,13 @@ html.night{color-scheme:dark;--ios-bg:#0d1c29;--card:#172d3e;--ink:#eff7ff;--ink
     <div>
       <div class="home-title-meta">
         <p class="eyebrow">CARDKEEPER</p>
-        <span class="app-version">管理版 · 獨立預覽</span>
+        <span class="app-version">預覽版</span>
       </div>
       <h1>名片管家</h1>
     </div>
     <div class="header-actions">
-      <button id="btnCategoryManager" class="ios-circle category-circle" title="分類管理" aria-label="分類管理">🏷️</button>
-      <button id="btnBackup" class="ios-circle" title="備份 / 還原" aria-label="備份與還原">備份與還原</button>
+      <button id="btnCategoryManager" class="ios-circle category-circle" title="分類管理" aria-label="分類管理"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h9l9 9-9 9-9-9z M8 8h.1"/></svg></button>
+      <button id="btnBackup" class="ios-circle" title="備份 / 還原" aria-label="備份與還原"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>備份與還原</button>
     </div>
   </header>
 
@@ -127,14 +177,14 @@ html.night{color-scheme:dark;--ios-bg:#0d1c29;--card:#172d3e;--ink:#eff7ff;--ink
   <div id="emptyState" class="empty-state hidden">
     <div class="empty-tab"></div>
     <h2>加入第一張名片</h2>
-    <p>拍照或從相簿選取，辨識後確認資料。<br>預覽版只在此瀏覽器儲存測試資料。</p><button id="demo">試用 3 張範例名片</button>
+    <p>已有 ChatGPT 整理的 CSV？點下方「批次匯入」。<br>預覽版只在此瀏覽器儲存測試資料。</p><button id="demo">試用 3 張範例名片</button>
   </div>
 
-  <!-- Floating capture button -->
-  <button id="btnAiBatch" class="ai-batch-fab" aria-label="批次匯入">批次匯入</button>
+  <div class="dock">
+  <button id="btnAiBatch" class="ai-batch-fab" aria-label="批次匯入"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h10l5 5v13H4z M14 3v6h5M8 13h7M8 17h7"/></svg>批次匯入</button>
   <button id="btnCapture" class="fab" aria-label="拍攝名片">
     <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M9.17 4l-1.83 2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.34L14.83 4H9.17zM12 9a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>掃描名片
-  </button>
+  </button></div>
 
 </div>
 
@@ -147,10 +197,10 @@ html.night{color-scheme:dark;--ios-bg:#0d1c29;--card:#172d3e;--ink:#eff7ff;--ink
   </header>
   <div class="ai-batch-body">
     <div class="ai-batch-intro">
-      <h3>從其他名片 App 匯入</h3>
-      <p>保留 CardKeeper 原本的相機＋OCR 掃描；另外可匯入其他名片 App 產生的 CSV。資料會先預覽、確認、比對重複，再由你決定是否存入。</p>
-      <label class="btn-brass full">📄 匯入名片 CSV<input id="cardCsvImport" type="file" accept=".csv,text/csv,text/plain" class="hidden"></label>
-      <p class="backup-note">目前已相容「姓名、公司、職稱、電話、Email、網站、地址、LINE ID、LinkedIn、統編、備註、建立日期」格式；匯入全程在此裝置處理，不會上傳雲端。</p>
+      <h3>匯入名片 CSV</h3>
+      <p>選取 ChatGPT 或名片 App 產生的 CSV，預覽資料並檢查重複名片後，再勾選儲存。</p>
+      <label class="btn-brass full"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h7l2 2h9v11H3zM3 7V4h7l2 3"/></svg>選擇 CSV 檔案<input id="cardCsvImport" type="file" accept=".csv,text/csv,text/plain" class="hidden"></label>
+      <p class="backup-note">請使用 UTF-8 編碼，第一列填寫欄位名稱。CSV 會在此裝置解析。</p>
     </div>
     <div class="ai-batch-intro" id="chatgptPromptCard">
       <h3>ChatGPT 批次辨識</h3>
