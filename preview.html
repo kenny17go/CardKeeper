@@ -46,7 +46,32 @@
 #app .fab{display:flex;gap:8px;width:auto;height:56px;padding:0 21px;border-radius:20px;background:#006d66;box-shadow:0 6px 20px #006d6640;font-size:16px;font-weight:bold;right:max(18px,calc((100vw - 940px)/2))}
 .empty-state{padding:45px 12px 115px;line-height:1.8}
 #demo{margin-top:17px;font-weight:600}
-@media(min-width:940px){.card-grid{grid-template-columns:repeat(3,1fr)}}#btnAiBatch{left:max(18px,calc((100vw - 940px)/2));right:auto;bottom:calc(env(safe-area-inset-bottom) + 24px);height:56px;background:white;color:#006560}#btnCategoryManager{width:44px;height:44px}.header-actions{display:flex;gap:5px}@media(max-width:440px){.home-title-meta{flex-wrap:wrap;gap:3px}.ios-home-header{padding-inline:14px}.header-actions{flex-shrink:0}#btnBackup{padding:0 7px}}</style></head>
+@media(min-width:940px){.card-grid{grid-template-columns:repeat(3,1fr)}}#btnAiBatch{left:max(18px,calc((100vw - 940px)/2));right:auto;bottom:calc(env(safe-area-inset-bottom) + 24px);height:56px;background:white;color:#006560}#btnCategoryManager{width:44px;height:44px}.header-actions{display:flex;gap:5px}@media(max-width:440px){.home-title-meta{flex-wrap:wrap;gap:3px}.ios-home-header{padding-inline:14px}.header-actions{flex-shrink:0}#btnBackup{padding:0 7px}}#manage,.quick{display:flex;gap:6px;flex-wrap:wrap}
+#manage{margin:9px 16px}
+#manage>* , .quick>*,#remind{border:1px solid #cedee5;background:white;color:#00655d;font:600 14px system-ui;border-radius:12px;min-height:42px;padding:0 11px;cursor:pointer}
+#manage #manual{background:#00685f;color:white}
+#remind{margin:0 16px;background:#fff6df;color:#704814}
+.quick{margin-top:10px}.quick>*{display:grid;place-items:center;flex:auto;text-decoration:none}
+#cardList:not([data-mode=cards]){grid-template-columns:1fr}
+#cardList:not([data-mode=cards]) :is(.card-divider,.card-meta,.card-thumb){display:none}
+#cardList:not([data-mode=cards]) article{padding:12px 16px}
+#cardList:not([data-mode=cards]) .card-row{margin:0;padding-right:34px}
+#cardList:not([data-mode=cards]) .tab{display:none}
+#cardList h2{font-size:17px;margin:12px 0 0;color:inherit}
+#cardList[data-mode=cards] img.card-thumb{object-fit:contain;width:38%;height:auto;max-height:105px}
+#duplicateCompare{display:block;overflow:auto;max-height:32vh;overflow-wrap:anywhere}
+#duplicateCompare label{display:block;padding:9px 0;border-bottom:1px solid #8885}
+#duplicateCompare select{display:block;width:100%;font-size:16px;min-height:42px}
+#duplicateSheet>div{max-height:92dvh;overflow:auto}
+@media(max-width:520px){#manage{display:grid;grid-template-columns:1fr 1fr}#manage>*{min-width:0}}
+@media(min-width:680px){#cardList:not([data-mode=cards]) article{display:flex;align-items:center;justify-content:space-between}#cardList:not([data-mode=cards]) .quick{margin:0;flex-shrink:0}}
+html.night{color-scheme:dark;--ios-bg:#0d1c29;--card:#172d3e;--ink:#eff7ff;--ink-soft:#b2c7da;--ios-blue:#70deca}
+.night :is(body,#app,.ios-home-header,#app .ios-controls,.screen:not(#screenCamera),.card-form){background:#0d1c29!important;color:#ecf6ff!important}
+.night :is(#app .card-item,#manage>*,.quick>*,.ios-search,.toolbar select,.tag-tab:not(.active),.ios-circle,input,textarea,select,.screen:not(#screenCamera) :is(header,section,form,div:not(.hidden)),#duplicateSheet>div){background-color:#172d3e!important;color:#e0f2ff!important;border-color:#355166!important}
+.night :is(.ios-home-header h1,.eyebrow,.card-name,.card-role,.card-meta,.empty-state,.empty-state h2,#resetFilters,.screen:not(#screenCamera) :is(h1,h2,h3,p,label,strong,span,a),#btnBackup){color:#d9ebf7!important}
+.night #app .tag-tab.active{background:#07766c}
+.night #app input::placeholder{color:#b3c5d3}
+.night #app .app-version{color:#00544e}</style></head>
 <body>
 
 <!-- ===================== App shell ===================== -->
@@ -57,7 +82,7 @@
     <div>
       <div class="home-title-meta">
         <p class="eyebrow">CARDKEEPER</p>
-        <span class="app-version">預覽版 · 資料獨立</span>
+        <span class="app-version">管理版 · 獨立預覽</span>
       </div>
       <h1>名片管家</h1>
     </div>
@@ -90,7 +115,11 @@
     <div id="tagTabs" class="tag-tabs ios-tabs" role="group" aria-label="分類"></div>
   </div>
 
-  <div class="toolbar"><span id="matches" aria-live="polite"></span><button id="resetFilters">清除篩選</button><select id="order" aria-label="名片排序"><option value="">最近更新</option><option value="createdAt">最新加入</option><option value="name">依姓名</option><option value="company">依公司</option></select></div>
+  <section id="manage" aria-label="名片管理">
+<button id="manual">＋ 手動新增</button>
+<select id="layout" aria-label="瀏覽方式"><option value="cards">名片模式</option><option value="list">精簡列表</option><option value="groups">公司分組</option></select>
+<button id="xlsx">匯出 Excel</button><button id="theme" aria-label="切換深淺色">深色</button>
+</section><button id="remind" hidden></button><div class="toolbar"><span id="matches" aria-live="polite"></span><button id="resetFilters">清除篩選</button><select id="order" aria-label="名片排序"><option value="">最近更新</option><option value="createdAt">最新加入</option><option value="name">依姓名</option><option value="company">依公司</option></select></div>
   <main id="cardList" class="card-grid" aria-live="polite">
     <!-- populated by JS -->
   </main>
@@ -390,7 +419,7 @@ CSV 必須一張名片一列，第一列為上述固定欄位名稱，必須能�
     <h3>可能已經有這張名片</h3>
     <p id="duplicateReason" class="duplicate-reason"></p>
     <div id="duplicateCompare" class="duplicate-compare"></div>
-    <button id="btnMergeDuplicate" class="btn-brass full">智慧合併到既有名片</button>
+    <button id="btnMergeDuplicate" class="btn-brass full">依選擇合併到既有名片</button>
     <button id="btnKeepDuplicate" class="btn-outline full">仍然建立新名片</button>
     <button id="btnCancelDuplicate" class="sheet-cancel">取消</button>
   </div>
@@ -714,8 +743,69 @@ const CardDB = (() => {
     ['btnBatchSelectAll','btnBatchTag','btnBatchCancel'].forEach(id=>el(id)?.classList.toggle('hidden', !batchSelectMode));
   }
 
+function workbook(rows){
+ const enc=new TextEncoder(), bytes=s=>enc.encode(s);
+ const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'officeDocument/2006/relationships';
+ const relations=(type,target)=>'<Relationships xmlns="'+ns+'package/2006/relationships"><Relationship Id="rId1" Type="'+rel+'/'+type+'" Target="'+target+'"/></Relationships>';
+ const files={
+ '[Content_Types].xml':'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+ '_rels/.rels':relations('officeDocument','xl/workbook.xml'),
+ 'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="名片" sheetId="1" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':relations('worksheet','worksheets/sheet1.xml'),
+ 'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+rows[0].length+'" width="24" customWidth="1"/></cols><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map(v=>'<c t="inlineStr"><is><t xml:space="preserve">'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:'+String.fromCharCode(64+rows[0].length)+rows.length+'"/></worksheet>'
+ };
+ // Uncompressed ZIP, little-endian fields
+ const u=n=>[n&255,n>>>8&255],d=n=>[...u(n),...u(n>>>16)];
+ let offset=0,body=[],dir=[];
+ for(const [path,s] of Object.entries(files)){
+  const data=bytes(s),name=bytes(path),n=data.length;
+  let crc=-1;for(const x of data){crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+  const common=[...u(20),...u(0),...u(0),...u(0),...u(33),...d(~crc),...d(n),...d(n),...u(name.length),...u(0)];
+  const head=new Uint8Array([...d(0x04034b50),...common,...name]);
+  body.push(head,data);dir.push(...d(0x02014b50),...u(20),...common,...d(0),...u(0),...d(0),...d(offset),...name);offset+=head.length+n;
+ }
+ const count=body.length/2;
+ return new Blob([...body,new Uint8Array(dir),new Uint8Array([...d(0x06054b50),...d(0),...u(count),...u(count),...d(dir.length),...d(offset),...u(0)])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const labels={name:'姓名',nameEn:'英文姓名',company:'公司',department:'部門',title:'職稱',mobile:'手機',phone:'電話',extension:'分機',phone2:'其他電話',email:'Email',website:'網站',fax:'傳真',taxId:'統編',address:'地址',companyAddress:'公司地址',country:'國家',postalCode:'郵遞區號',category:'分類',note:'備註'};
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem('ck6.'+k);localStorage.setItem('ck6.'+k,v)}catch{}};
+const layout=el('layout');
+layout.value=pref('view')||'cards';
+layout.onchange=()=>{pref('view',layout.value);renderList()};
+function theme(on){document.documentElement.classList.toggle('night',on);el('theme').textContent=on?'淺色':'深色'}
+theme(pref('theme')==='dark');
+el('theme').onclick=()=>{let on=!document.documentElement.classList.contains('night');theme(on);pref('theme',on?'dark':'light')};
+el('manual').onclick=()=>{resetScanSession();setCaptureMode('single');openConfirmScreen({},'','');el('ocrQuality').textContent='手動新增 · 姓名或公司擇一填寫';cardForm.elements.name.focus()};
+function reminder(){
+ const t=Number(pref('backup')),b=el('remind');
+ b.hidden=!allCards.length||Date.now()-t<30*86400000;
+ b.textContent=(t?'距上次匯出已滿 30 天':'尚無備份匯出紀錄')+' · 匯出 JSON 備份';
+ b.onclick=()=>el('btnBackup').click();
+}
+el('xlsx').onclick=()=>{
+ const list=filteredCards();
+ if(!list.length)return showToast('沒有可匯出的名片');
+ if(!confirm('匯出目前結果 '+list.length+' 張名片的聯絡欄位與備註？不含照片，完整備份請使用 JSON。'))return;
+ const rows=[[...Object.values(labels),'標籤','最愛'],...list.map(c=>[...Object.keys(labels).map(k=>c[k]),(c.tags||[]).join('、'),c.favorite?'是':'否'])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(workbook(rows));a.download='CardKeeper-'+new Date().toLocaleDateString('sv-SE')+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+function quick(c){
+ if(batchSelectMode)return '';
+ const tel=String(c.mobile||c.phone||'').replace(/[^0-9+]/g,'');
+ return '<div class="quick">'+(tel?'<a href="tel:'+tel+'">撥號</a>':'')+(c.email?'<a href="mailto:'+encodeURIComponent(c.email)+'">寄信</a>':'')+'<button>複製資料</button></div>'
+}
+function bindQuick(node){
+ const q=node.querySelector('.quick');if(!q)return;
+ q.onclick=async e=>{e.stopPropagation();if(e.target.tagName!=='BUTTON')return;
+ const c=allCards.find(x=>String(x.id)===node.dataset.id);
+ const data=Object.keys(labels).filter(k=>!['category','note','taxId'].includes(k)&&c[k]).map(k=>labels[k]+'　'+c[k]).join('\n');
+ try{await navigator.clipboard.writeText(data);showToast('已複製聯絡資料')}catch{prompt('請複製聯絡資料',data)}}
+}
   function renderList() {
-    const list = filteredCards();
+    reminder();cardList.dataset.mode=layout.value;
+
+    const list = [...filteredCards()];
     updateBatchTagBar(list);
     el('matches').textContent='共 '+list.length+' 張';
     el('resetFilters').hidden=!searchQuery&&activeTab==='all';
@@ -727,7 +817,14 @@ const CardDB = (() => {
       return;
     }
 
-    cardList.innerHTML = list.map(c => `
+    const group=c=>String(c.company||'').trim()||'未填公司';
+    const counts=new Map();
+    if(layout.value==='groups'){
+      list.sort((a,b)=>group(a).localeCompare(group(b),'zh-TW'));
+      for(const c of list)counts.set(group(c),(counts.get(group(c))||0)+1)
+    }
+    cardList.innerHTML = list.map((c,i) => `
+      ${layout.value==='groups'&&(!i||group(list[i-1])!==group(c))?'<h2>'+escapeHtml(group(c))+' · '+counts.get(group(c))+' 張</h2>':''}
       <article class="card-item ${batchSelectMode ? 'batch-selectable' : ''} ${batchSelectedIds.has(c.id)?'batch-selected':''}" data-id="${escapeHtml(c.id)}">
         ${batchSelectMode ? `<span class="batch-check">${batchSelectedIds.has(c.id)?'✓':''}</span>` : ''}
         <div class="tab">${escapeHtml(c.category || '未分類')}</div>
@@ -745,10 +842,11 @@ const CardDB = (() => {
           ${!c.mobile && c.phone ? `<span>☎️ ${escapeHtml(c.phone)}</span>` : ''}
           ${c.email ? `<span>✉️ ${escapeHtml(c.email)}</span>` : ''}
         </div>
-      </article>
+      ${quick(c)}</article>
     `).join('');
 
     cardList.querySelectorAll('.card-item').forEach(node => {
+      bindQuick(node);
       node.addEventListener('click', () => {
         if (batchSelectMode) {
           const id=node.dataset.id;
@@ -1173,6 +1271,9 @@ const CardDB = (() => {
       if (cardForm.elements[key]) cardForm.elements[key].value = parsed[key] || '';
     }
     cardForm.elements.favorite.checked = !!parsed.favorite;
+    el('confirmThumb').classList.toggle('hidden',!imageDataUrl);
+    el('btnScanBack').classList.toggle('hidden',!imageDataUrl);
+    screenConfirm.querySelector('.hint').textContent=imageDataUrl?'請確認名片資料':'請填寫聯絡資料';
     el('confirmThumb').src = imageDataUrl || '';
     const back = pendingCapture?.backPhoto || parsed.backPhoto || '';
     el('backPreviewRow')?.classList.toggle('hidden', !back); if(back) el('confirmBackThumb').src=back;
@@ -1254,19 +1355,41 @@ const CardDB = (() => {
   function norm(v){return (v||'').toLowerCase().replace(/[\s()\-+.]/g,'');}
   function findDuplicate(card){
     let best=null,bestScore=0,reasons=[];
-    for(const c of allCards){let score=0,rs=[];if(card.email&&c.email&&norm(card.email)===norm(c.email)){score+=70;rs.push('Email 相同');}if(card.mobile&&c.mobile&&norm(card.mobile)===norm(c.mobile)){score+=65;rs.push('手機相同');}if(card.name&&c.name&&norm(card.name)===norm(c.name)){score+=25;rs.push('姓名相同');}if(card.company&&c.company&&norm(card.company)===norm(c.company)){score+=20;rs.push('公司相同');}if(score>bestScore){bestScore=score;best=c;reasons=rs;}}
+    for(const c of allCards){let score=0,rs=[];if(card.email&&c.email&&String(card.email).trim().toLowerCase()===String(c.email).trim().toLowerCase()){score+=70;rs.push('Email 相同');}if(card.mobile&&c.mobile&&norm(card.mobile).replace(/^8869/,'09')===norm(c.mobile).replace(/^8869/,'09')){score+=65;rs.push('手機相同');}if(card.name&&c.name&&norm(card.name)===norm(c.name)){score+=35;rs.push('姓名相同');}if(card.company&&c.company&&norm(card.company)===norm(c.company)){score+=20;rs.push('公司相同');}if(score>bestScore){bestScore=score;best=c;reasons=rs;}}
     return bestScore>=55?{card:best,score:Math.min(100,bestScore),reasons}:null;
   }
   function mergedValue(oldVal,newVal){return oldVal||newVal||'';}
   function mergeCards(oldCard,newCard){
-    const merged={...oldCard};['name','nameEn','company','title','mobile','phone','phone2','fax','email','website','address','category','note'].forEach(k=>merged[k]=mergedValue(oldCard[k],newCard[k]));
+    const merged={...oldCard};Object.keys(labels).forEach(k=>merged[k]=mergedValue(oldCard[k],newCard[k]));
+    merged.favorite=!!(oldCard.favorite||newCard.favorite);
+    merged.tags=[...new Set([...(oldCard.tags||[]),...(newCard.tags||[])])];
+    if(oldCard.note&&newCard.note&&oldCard.note!==newCard.note)merged.note=oldCard.note+'\n'+newCard.note;
     if(!merged.phone2 && newCard.phone && norm(newCard.phone)!==norm(merged.phone))merged.phone2=newCard.phone;
     merged.photo=newCard.photo||oldCard.photo; merged.thumb=newCard.thumb||oldCard.thumb; merged.backPhoto=newCard.backPhoto||oldCard.backPhoto; merged.backThumb=newCard.backThumb||oldCard.backThumb; merged.rawText=[oldCard.rawText,newCard.rawText].filter(Boolean).join('\n--- rescanned ---\n'); merged.updatedAt=Date.now(); return merged;
   }
-  function showDuplicateSheet(newCard,dup){pendingDuplicate={newCard,dup};el('duplicateReason').textContent=`相似度 ${dup.score}% · ${dup.reasons.join('、')}`;el('duplicateCompare').innerHTML=`<div><strong>${escapeHtml(dup.card.name||dup.card.company||'既有名片')}</strong><span>既有</span></div><div><strong>${escapeHtml(newCard.name||newCard.company||'新掃描')}</strong><span>新掃描</span></div>`;el('duplicateSheet').classList.remove('hidden');}
+  function showDuplicateSheet(newCard,dup){
+    pendingDuplicate={newCard,dup};
+    el('duplicateReason').textContent=dup.reasons.join('、')+'。空欄自動補齊，備註合併。請選擇保留的資料。';
+    const box=el('duplicateCompare');
+    box.textContent='既有：'+(dup.card.name||dup.card.company||'未命名')+' ／ 新增：'+(newCard.name||newCard.company||'未命名');
+    for(const [k,title] of Object.entries({...labels,photo:'正面照片',backPhoto:'背面照片'})){
+      const a=dup.card[k],b=newCard[k];if(!a||!b||a===b||k==='note')continue;
+      const label=document.createElement('label'),sel=document.createElement('select');
+      label.textContent=title;sel.dataset.field=k;
+      const pic=/photo/i.test(k);
+      sel.add(new Option(pic?'保留原圖':'原有 · '+a,'old'));sel.add(new Option(pic?'改用新圖':'新增 · '+b,'new'));
+      label.append(sel);box.append(label);
+    }
+    el('duplicateSheet').classList.remove('hidden');
+  }
   el('btnCancelDuplicate')?.addEventListener('click',()=>{pendingDuplicate=null;el('duplicateSheet').classList.add('hidden')});
   el('btnKeepDuplicate')?.addEventListener('click',async()=>{const x=pendingDuplicate;if(!x)return;el('duplicateSheet').classList.add('hidden');pendingDuplicate=null;await persistCard(x.newCard,false);});
-  el('btnMergeDuplicate')?.addEventListener('click',async()=>{const x=pendingDuplicate;if(!x)return;const merged=mergeCards(x.dup.card,x.newCard);el('duplicateSheet').classList.add('hidden');pendingDuplicate=null;try{const storedMerged=await prepareCardForStorage(merged);await CardDB.put(storedMerged);pendingCapture=null;editingCardId=null;scanningBack=false;resetProcessingState();await loadCards();showToast('已智慧合併重複名片');if(captureMode==='continuous'){batchSaved++;el('batchCount').textContent=`${batchSaved} 張`;processingCancelled=false;await openCamera();}else openDetail(storedMerged.id);}catch(err){console.error('Duplicate merge save failed:',err);pendingDuplicate=x;el('duplicateSheet').classList.remove('hidden');showToast('合併儲存失敗，原資料未變更');}});
+  el('btnMergeDuplicate')?.addEventListener('click',async()=>{const x=pendingDuplicate;if(!x)return;const merged=mergeCards(x.dup.card,x.newCard);
+    for(const sel of el('duplicateCompare').querySelectorAll('select')){
+      const k=sel.dataset.field,src=sel.value==='old'?x.dup.card:x.newCard;
+      merged[k]=src[k];if(k==='photo')merged.thumb=src.thumb;if(k==='backPhoto')merged.backThumb=src.backThumb;
+    }
+    el('duplicateSheet').classList.add('hidden');pendingDuplicate=null;try{const storedMerged=await prepareCardForStorage(merged);await CardDB.put(storedMerged);pendingCapture=null;editingCardId=null;scanningBack=false;resetProcessingState();await loadCards();showToast('已智慧合併重複名片');if(captureMode==='continuous'){batchSaved++;el('batchCount').textContent=`${batchSaved} 張`;processingCancelled=false;await openCamera();}else openDetail(storedMerged.id);}catch(err){console.error('Duplicate merge save failed:',err);pendingDuplicate=x;el('duplicateSheet').classList.remove('hidden');showToast('合併儲存失敗，原資料未變更');}});
 
   async function prepareCardForStorage(card) {
     const stored = { ...card };
@@ -1325,6 +1448,7 @@ const CardDB = (() => {
     currentDetailId = id;
 
     el('detailTag').textContent = card.category || '未分類';
+    el('detailThumb').classList.toggle('hidden',!(card.photo||card.thumb||card.backPhoto));
     el('detailThumb').src = card.photo || card.thumb || '';
     el('detailThumb').dataset.side='front'; el('detailThumb').title=card.backPhoto?'點一下切換正反面':'';
     el('detailName').textContent = card.name || card.nameEn || '（未命名）';
@@ -1503,7 +1627,7 @@ const CardDB = (() => {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('已匯出 JSON 備份');
+    pref('backup',Date.now());reminder();showToast('已啟動下載，請確認備份檔已儲存');
   });
 
   el('importFile').addEventListener('change', async (e) => {
